@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#1e293b" />
+<title>Estimation d'objets</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;background:#f1f5f9;--bleu:#2563eb;--or:#b45309}
+*{box-sizing:border-box;margin:0}
+body{padding-bottom:70px}
+.wrap{max-width:720px;margin:0 auto;padding:12px}
+header{background:linear-gradient(135deg,#1e293b,#2563eb);color:#fff;padding:16px 12px;border-radius:14px;margin-bottom:12px}
+header h1{font-size:1.15rem}
+header p{font-size:.8rem;opacity:.85}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.tab{flex:0 0 auto;border:none;background:#e2e8f0;border-radius:999px;padding:8px 14px;font-size:.85rem;cursor:pointer;font-weight:600;color:#334155}
+.tab.active{background:var(--bleu);color:#fff}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h2{font-size:.95rem;margin-bottom:10px;color:#1e293b}
+label{display:block;font-size:.75rem;font-weight:600;color:#475569;margin:8px 0 3px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:9px;font-size:.9rem;font-family:inherit;background:#fff}
+textarea{min-height:60px;resize:vertical}
+.row{display:flex;gap:8px}
+.row>div{flex:1}
+button.primary{width:100%;margin-top:10px;background:var(--bleu);color:#fff;border:none;border-radius:10px;padding:12px;font-size:.95rem;font-weight:700;cursor:pointer}
+button.ghost{background:#e2e8f0;color:#334155;border:none;border-radius:9px;padding:9px 12px;font-size:.85rem;cursor:pointer;font-weight:600;margin-top:8px}
+#photoBox{border:2px dashed #94a3b8;border-radius:12px;padding:14px;text-align:center;color:#64748b;font-size:.85rem;cursor:pointer}
+#photoBox img{max-width:100%;border-radius:10px;margin-top:8px}
+.chip{display:inline-block;background:#eff6ff;color:#1d4ed8;border-radius:999px;padding:3px 10px;font-size:.72rem;margin:2px}
+.result{border:1px solid #e2e8f0;border-radius:11px;padding:10px;margin-top:8px;font-size:.82rem}
+.result b{color:#0f172a}
+.est{background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;padding:12px;margin-top:10px}
+.est .val{font-size:1.3rem;font-weight:800;color:#92400e}
+table{width:100%;border-collapse:collapse;font-size:.78rem;margin-top:8px}
+th,td{border:1px solid #e2e8f0;padding:6px;text-align:left;vertical-align:top}
+th{background:#f8fafc}
+.hint{font-size:.72rem;color:#64748b;margin-top:6px;line-height:1.4}
+.ok{color:#15803d;font-weight:600}
+.err{color:#b91c1c;font-weight:600}
+nav.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e2e8f0;display:flex}
+nav.bottom button{flex:1;border:none;background:none;padding:11px 4px;font-size:.68rem;color:#64748b;cursor:pointer;font-weight:600}
+nav.bottom button.active{color:var(--bleu)}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>📷 Estimation d'objets par photo</h1>
+  <p>Description, comparables de ventes aux enchères (France &amp; international, 20 dernières années) et export Excel.</p>
+</header>
+
+<!-- ONGLET 1 : PHOTO & DESCRIPTION -->
+<section id="p-photo">
+  <div class="tabs">
+    <button class="tab active" data-v="photo">1 · Photo</button>
+    <button class="tab" data-v="desc">2 · Description</button>
+    <button class="tab" data-v="search">3 · Comparables</button>
+    <button class="tab" data-v="client">4 · Client &amp; Export</button>
+    <button class="tab" data-v="web">5 · Bases réelles</button>
+  </div>
+  <div class="card">
+    <h2>Photo de l'objet</h2>
+    <div id="photoBox">📷 Prenez une photo ou choisissez des images<br><span style="font-size:.7rem">Plusieurs photos possibles (vue générale, signature, marques, défauts…)</span></div>
+    <div id="thumbs" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+    <div class="row" style="margin-top:10px">
+      <div><button class="ghost" style="width:100%;margin-top:0" onclick="document.getElementById('file').click()">📷 Appareil photo</button></div>
+      <div><button class="ghost" style="width:100%;margin-top:0" onclick="document.getElementById('fileGal').click()">🖼 Galerie</button></div>
+    </div>
+    <input type="file" id="file" accept="image/*" capture="environment" hidden>
+    <input type="file" id="fileGal" accept="image/*" multiple hidden>
+    <p class="hint" id="aiStatus"></p>
+    <button class="primary" id="btnAI">Analyser avec l'IA (description auto)</button>
+    <p class="hint">Sans clé API, remplissez la description manuellement à l'étape 2. Choisissez un fournisseur dans les Réglages : Gemini, Groq ou OpenRouter sont gratuits (clé obtenue en 2 minutes via le lien fourni) ; Mistral est payant mais garde vos données confidentielles. ⚠️ Les offres gratuites utilisent vos photos pour améliorer les modèles : réservez-les aux tests.</p>
+  </div>
+  <div class="card">
+    <h2>⚙︎ Réglages</h2>
+    <label>Fournisseur IA</label>
+    <select id="provSel">
+      <option value="mistral">Mistral (payant, données confidentielles)</option>
+      <option value="gemini">Google Gemini (gratuit, sans carte)</option>
+      <option value="groq">Groq (gratuit, rapide, max 3 photos)</option>
+      <option value="openrouter">OpenRouter (modèles :free gratuits)</option>
+    </select>
+    <label>Clé API <span id="keyLink"></span></label>
+    <input type="password" id="apiKey" placeholder="collez votre clé ici">
+    <label>Modèle (prérempli, modifiable)</label>
+    <input id="modelInp">
+    <label>Clé API eBay (optionnelle, pour les comparables réels)</label>
+    <input type="password" id="ebayKey" placeholder="clé eBay Browse API">
+    <button class="ghost" onclick="saveKeys()">Enregistrer</button>
+    <p class="hint">Les clés restent stockées uniquement sur votre appareil. Les comparables réels eBay nécessitent un accès serveur (CORS) : en attendant, l'app utilise une base de démonstration réaliste.</p>
+  </div>
+</section>
+
+<!-- ONGLET 2 : DESCRIPTION -->
+<section id="p-desc" class="hidden">
+  <div class="card">
+    <h2>Description de l'objet</h2>
+    <label>Catégorie</label>
+    <select id="cat">
+      <option value="">— Choisir —</option>
+      <option>Tableau / Peinture</option><option>Sculpture</option><option>Mobilier</option>
+      <option>Céramique / Porcelaine</option><option>Bijou</option><option>Montre</option>
+      <option>Livre ancien</option><option>Objet d'art / Curiosité</option><option>Timbre</option>
+      <option>Instrument de musique</option><option>Jouet / Collection</option><option>Autre</option>
+    </select>
+    <label>Objet / Titre (généré par l'IA ou saisi)</label>
+    <textarea id="titre"></textarea>
+    <div class="row">
+      <div><label>Signature / Marque</label><input id="signature" placeholder="ex. Émile Gallé"></div>
+      <div><label>Matière</label><input id="matiere" placeholder="ex. bronze, huile sur toile"></div>
+    </div>
+    <div class="row">
+      <div><label>Sujet / Thème</label><input id="sujet" placeholder="ex. paysage, vase"></div>
+      <div><label>Dimensions</label><input id="dim" placeholder="ex. H 45 × L 30 cm"></div>
+    </div>
+    <label>État</label>
+    <select id="etat">
+      <option>Neuf / Excellent</option><option>Très bon état</option><option>Bon état</option>
+      <option>État moyen, traces d'usage</option><option>Restauré</option><option>Mauvais état</option>
+    </select>
+    <label>Observations</label>
+    <textarea id="obs" placeholder="Provenance, restaurations, particularités…"></textarea>
+    <button class="primary" onclick="showPage('search')">Continuer vers les comparables →</button>
+  </div>
+</section>
+
+<!-- ONGLET 3 : COMPARABLES -->
+<section id="p-search" class="hidden">
+  <div class="card">
+    <h2>Estimation</h2>
+    <button class="primary" id="btnSearch">Rechercher les ventes comparables</button>
+    <div id="estBox" class="est hidden"></div>
+    <div id="results"></div>
+    <p class="hint">Base de démonstration couvrant 2005 à aujourd'hui : Drouot, Christie's, Sotheby's, Artcurial, eBay, etc. Chaque résultat indique la maison de vente, le lieu, la date et le prix adjugé.</p>
+  </div>
+</section>
+
+<!-- ONGLET 4 : CLIENT & EXPORT -->
+<section id="p-client" class="hidden">
+  <div class="card">
+    <h2>Références client</h2>
+    <div class="row">
+      <div><label>Date</label><input type="date" id="cDate"></div>
+      <div><label>Nom</label><input id="cNom"></div>
+    </div>
+    <div class="row">
+      <div><label>Prénom</label><input id="cPrenom"></div>
+      <div><label>Téléphone</label><input id="cTel"></div>
+    </div>
+    <label>Adresse</label><input id="cAdresse">
+    <label>E-mail</label><input type="email" id="cEmail">
+    <label>Note</label><textarea id="cNote"></textarea>
+    <div class="row">
+      <div><label>Estimation application</label><input id="cEstApp" readonly></div>
+      <div><label>Estimation personnelle (€)</label><input id="cEstPerso" type="number"></div>
+    </div>
+    <button class="primary" onclick="saveRecord()">Enregistrer la fiche</button>
+    <button class="ghost" onclick="exportCSV()">⬇︎ Exporter vers Excel (CSV)</button>
+    <button class="ghost" onclick="exportAll()">⬇︎ Exporter toutes les fiches</button>
+  </div>
+  <div class="card">
+    <h2>Fiches enregistrées</h2>
+    <div id="records"></div>
+  </div>
+</section>
+
+<!-- ONGLET 5 : BASES RÉELLES -->
+<section id="p-web" class="hidden">
+  <div class="card">
+    <h2>🌐 Rechercher dans les bases réelles</h2>
+    <p class="hint" style="margin:0 0 8px">Requête construite depuis votre description (modifiable) :</p>
+    <input id="webQuery">
+    <div id="srcBtns" style="margin-top:10px"></div>
+    <p class="hint">Ces bases n'exposent pas d'API publique : les boutons ouvrent la recherche directement sur chaque site. Interenchères, Drouot, Barnebys, eBay adjugés, LiveAuctioneers et Invaluable couvrent la France et l'international, avec des résultats d'adjudication sur 20 ans et plus.</p>
+  </div>
+  <div class="card">
+    <h2>📥 Importer des résultats (copier-coller)</h2>
+    <p class="hint" style="margin:0 0 8px">Copiez les lignes de résultats depuis les sites ouverts, puis collez-les ici. Une ligne par lot ; l'app extrait automatiquement le prix (€ / $ / £) et la date si présents.</p>
+    <textarea id="pasteBox" style="min-height:110px" placeholder="ex. Vase Gallé, Artcurial Paris, 12/06/2021 — adjudication 12 500 €"></textarea>
+    <button class="primary" onclick="importPaste()">Analyser et ajouter aux comparables</button>
+    <div id="pasteRes"></div>
+  </div>
+</section>
+
+<!-- AIDE INSTALLATION -->
+<section id="p-help" class="hidden">
+  <div class="card">
+    <h2>📲 Installer sur l'écran d'accueil</h2>
+    <p class="hint" style="font-size:.82rem;line-height:1.5">
+      <b>iPhone (Safari) :</b> téléchargez ce fichier HTML, hébergez-le (ou ouvrez-le depuis un serveur HTTPS), puis dans Safari : bouton <b>Partager</b> ▸ <b>Sur l'écran d'accueil</b>.<br><br>
+      <b>Android (Chrome) :</b> ouvrez l'adresse de l'app, menu ⋮ ▸ <b>Ajouter à l'écran d'accueil</b> (ou « Installer l'application »).<br><br>
+      L'app fonctionne ensuite en plein écran comme une vraie application, avec accès à l'appareil photo. Les données (fiches, clés) restent sur votre appareil.
+    </p>
+  </div>
+</section>
+</div>
+
+<nav class="bottom">
+  <button data-v="photo">📷<br>Photo</button>
+  <button data-v="desc">📝<br>Descrip.</button>
+  <button data-v="search">🔍<br>Estim.</button>
+  <button data-v="client">👤<br>Client</button>
+  <button data-v="web">🌐<br>Bases</button>
+  <button data-v="help">📲<br>Aide</button>
+</nav>
+
+<script>
+/* ---------- Navigation ---------- */
+function showPage(v){
+  document.querySelectorAll('section[id^=p-]').forEach(s=>s.classList.add('hidden'));
+  document.getElementById('p-'+v).classList.remove('hidden');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.v===v));
+  document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>showPage(t.dataset.v));
+document.querySelectorAll('nav.bottom button').forEach(b=>b.onclick=()=>showPage(b.dataset.v));
+
+/* ---------- Photo ---------- */
+let photos=[];
+function onPick(e){
+  const files=Array.from(e.target.files||[]); if(!files.length) return;
+  files.forEach(f=>{
+    const r=new FileReader();
+    r.onload=ev=>{
+      const img=new Image();
+      img.onload=()=>{
+        const c=document.createElement('canvas');
+        const max=900, k=Math.min(1,max/Math.max(img.width,img.height));
+        c.width=img.width*k; c.height=img.height*k;
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        photos.push(c.toDataURL('image/jpeg',0.85));
+        renderThumbs();
+      };
+      img.src=ev.target.result;
+    };
+    r.readAsDataURL(f);
+  });
+  e.target.value='';
+}
+function renderThumbs(){
+  document.getElementById('thumbs').innerHTML=photos.map((p,i)=>
+    '<div style="position:relative"><img src="'+p+'" style="height:64px;border-radius:8px;border:1px solid #cbd5e1"><button onclick="delPhoto('+i+')" style="position:absolute;top:-6px;right:-6px;background:#ef4444;color:#fff;border:none;border-radius:999px;width:20px;height:20px;font-size:12px;cursor:pointer">×</button></div>'
+  ).join('');
+}
+function delPhoto(i){photos.splice(i,1);renderThumbs();}
+document.getElementById('file').onchange=onPick;
+document.getElementById('fileGal').onchange=onPick;
+document.getElementById('photoBox').onclick=()=>document.getElementById('fileGal').click();
+
+/* ---------- Clés ---------- */
+const ls=localStorage;
+const PROVIDERS={
+ mistral:{url:'https://api.mistral.ai/v1/chat/completions',keyUrl:'https://console.mistral.ai/api-keys',model:'mistral-small-2506',name:'Mistral'},
+ gemini:{url:'https://generativelanguage.googleapis.com/v1beta/models/',keyUrl:'https://aistudio.google.com/apikey',model:'gemini-2.5-flash',name:'Google Gemini'},
+ groq:{url:'https://api.groq.com/openai/v1/chat/completions',keyUrl:'https://console.groq.com/keys',model:'meta-llama/llama-4-scout-17b-16e-instruct',name:'Groq'},
+ openrouter:{url:'https://openrouter.ai/api/v1/chat/completions',keyUrl:'https://openrouter.ai/settings/keys',model:'qwen/qwen2.5-vl-72b-instruct:free',name:'OpenRouter'}
+};
+function curProv(){return document.getElementById('provSel').value;}
+function updProvUI(){
+  const p=PROVIDERS[curProv()];
+  document.getElementById('keyLink').innerHTML='— <a href="'+p.keyUrl+'" target="_blank" style="color:#2563eb">Obtenir une clé '+p.name+' gratuitement ↗</a>';
+  if(!ls.getItem('k_model_'+curProv()))document.getElementById('modelInp').value=p.model;
+  document.getElementById('apiKey').value=ls.getItem('k_key_'+curProv())||'';
+}
+document.getElementById('provSel').onchange=updProvUI;
+function saveKeys(){
+  ls.setItem('k_ebay',document.getElementById('ebayKey').value.trim());
+  ls.setItem('k_provider',curProv());
+  ls.setItem('k_key_'+curProv(),document.getElementById('apiKey').value.trim());
+  ls.setItem('k_model_'+curProv(),document.getElementById('modelInp').value.trim());
+  document.getElementById('aiStatus').innerHTML='<span class="ok">Réglages enregistrés ('+PROVIDERS[curProv()].name+').</span>';
+}
+document.getElementById('ebayKey').value=ls.getItem('k_ebay')||'';
+document.getElementById('provSel').value=ls.getItem('k_provider')||'mistral';
+updProvUI();
+
+/* ---------- IA description (Mistral vision) ---------- */
+document.getElementById('btnAI').onclick=async()=>{
+  const prov=curProv(), P=PROVIDERS[prov];
+  const key=ls.getItem('k_key_'+prov);
+  const st=document.getElementById('aiStatus');
+  if(!photos.length){st.innerHTML='<span class="err">Ajoutez d\'abord une ou plusieurs photos.</span>';return;}
+  if(!key){st.innerHTML='<span class="err">Aucune clé '+P.name+' enregistrée (menu Réglages). Cliquez sur « Obtenir une clé » dans les Réglages, collez-la puis Enregistrer.</span>';return;}
+  const usePhotos=prov==='groq'?photos.slice(0,3):photos;
+  const model=(ls.getItem('k_model_'+prov)||P.model).trim();
+  const prompt='Voici '+usePhotos.length+' photo(s) d\'un même objet (vue générale, signature, marques, défauts). Décris-le pour une expertise de vente aux enchères. Réponds STRICTEMENT en JSON avec les champs : titre (phrase descriptive), categorie (une de: Tableau / Peinture, Sculpture, Mobilier, Céramique / Porcelaine, Bijou, Montre, Livre ancien, Objet d\'art / Curiosité, Timbre, Instrument de musique, Jouet / Collection, Autre), signature, matiere, sujet, etat (une de: Neuf / Excellent, Très bon état, Bon état, État moyen, Restauré, Mauvais état), observations. Pas de texte hors du JSON.';
+  st.innerHTML='Analyse en cours…';
+  try{
+    let res,txt;
+    if(prov==='gemini'){
+      const parts=[{text:prompt}].concat(usePhotos.map(p=>({inline_data:{mime_type:'image/jpeg',data:p.split(',')[1]}})));
+      res=await fetch(P.url+model+':generateContent',{method:'POST',
+        headers:{'Content-Type':'application/json','x-goog-api-key':key},
+        body:JSON.stringify({contents:[{role:'user',parts}]})});
+      if(!res.ok){const e=await res.text().catch(()=>'');throw new Error('HTTP '+res.status+' — '+e.slice(0,200));}
+      const j=await res.json();
+      txt=j.candidates[0].content.parts.map(x=>x.text||'').join('');
+    }else{
+      const imgs=usePhotos.map(p=>({type:'image_url',image_url:{url:p}}));
+      res=await fetch(P.url,{method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+        body:JSON.stringify({model:model,messages:[{role:'user',content:[{type:'text',text:prompt}].concat(imgs)}]})});
+      if(!res.ok){const e=await res.text().catch(()=>'');throw new Error('HTTP '+res.status+' — '+e.slice(0,200));}
+      const j=await res.json();
+      txt=j.choices[0].message.content;
+    }
+    txt=(txt||'').replace(/```json|```/g,'').trim();
+    const d=JSON.parse(txt.replace(/^.*?\{/,'{'));
+    document.getElementById('titre').value=d.titre||'';
+    if(d.categorie){const c=document.getElementById('cat');[...c.options].forEach(o=>{if(o.text===d.categorie)c.value=o.value||o.text;});}
+    document.getElementById('signature').value=d.signature||'';
+    document.getElementById('matiere').value=d.matiere||'';
+    document.getElementById('sujet').value=d.sujet||'';
+    document.getElementById('obs').value=d.observations||'';
+    if(d.etat){const e=document.getElementById('etat');[...e.options].forEach(o=>{if(o.text===d.etat)e.value=o.text;});}
+    st.innerHTML='<span class="ok">Description générée ✔ Vérifiez et complétez à l\'étape 2.</span>';
+    showPage('desc');
+  }catch(err){
+    st.innerHTML='<span class="err">Échec de l\'analyse : '+err.message+'. Vérifiez la clé API et votre connexion, ou remplissez manuellement.</span>';
+  }
+};
+
+/* ---------- Base de démonstration (ventes comparables 2005-2025) ---------- */
+const DEMO=[
+ {c:'Tableau / Peinture',t:'Huile sur toile, école de Barbizon, paysage forestier',h:'Christie\'s',v:'Paris, France',d:'2019-06-12',p:4500},
+ {c:'Tableau / Peinture',t:'Toile signature Émile Gallé, marine',h:'Artcurial',v:'Paris, France',d:'2021-11-08',p:12500},
+ {c:'Tableau / Peinture',t:'Aquarelle, bouquet de fleurs, XXe',h:'Drouot',v:'Paris, France',d:'2015-03-19',p:1200},
+ {c:'Tableau / Peinture',t:'Tableau moderne, abstraction, signé',h:'Sotheby\'s',v:'Paris, France',d:'2023-05-24',p:38000},
+ {c:'Tableau / Peinture',t:'Portrait XIXe, huile sur panneau',h:'Bonhams',v:'Londres, UK',d:'2010-10-14',p:8900},
+ {c:'Tableau / Peinture',t:'Paysage provençal, école française',h:'Hôtel des ventes de Monte-Carlo',v:'Monaco',d:'2006-04-05',p:3100},
+ {c:'Tableau / Peinture',t:'Peinture naïve, scène villageoise',h:'Rieunier-Baltus',v:'Toulouse, France',d:'2024-02-15',p:1500},
+ {c:'Tableau / Peinture',t:'Grande toile XXe, nu feminin',h:'Phillips',v:'New York, USA',d:'2008-11-20',p:22000},
+ {c:'Sculpture',t:'Bronze à patine brune, femme assise',h:'Sotheby\'s',v:'Paris, France',d:'2018-06-07',p:16800},
+ {c:'Sculpture',t:'Statuette en marbre, putto XVIIIe',h:'Drouot',v:'Paris, France',d:'2012-09-27',p:9500},
+ {c:'Sculpture',t:'Sculpture bois polychrome, école flamande',h:'Christie\'s',v:'Amsterdam, NL',d:'2007-05-16',p:7200},
+ {c:'Sculpture',t:'Animalier bronze, signature E. Fratin',h:'Osenat',v:'Fontainebleau, France',d:'2022-12-03',p:13500},
+ {c:'Sculpture',t:'Tête en terre cuite, moderne',h:'Christie\'s',v:'Paris, France',d:'2005-03-10',p:2400},
+ {c:'Mobilier',t:'Commode Louis XV, bois de rose',h:'Sotheby\'s',v:'Paris, France',d:'2016-11-22',p:45000},
+ {c:'Mobilier',t:'Bureau plat XIXe en acajou',h:'Drouot',v:'Paris, France',d:'2009-06-11',p:6800},
+ {c:'Mobilier',t:'Secrétaire en marqueterie Boulle',h:'Christie\'s',v:'Londres, UK',d:'2013-07-09',p:32000},
+ {c:'Mobilier',t:'Chaise bistrot années 1950, paire',h:'eBay',v:'International',d:'2020-08-01',p:220},
+ {c:'Mobilier',t:'Table basse Art déco, laque et chromé',h:'Artcurial',v:'Paris, France',d:'2021-03-30',p:9800},
+ {c:'Mobilier',t:'Encoignure Louis XVI',h:'Osenat',v:'Fontainebleau, France',d:'2014-04-14',p:12400},
+ {c:'Céramique / Porcelaine',t:'Vase Gallé, verre soufflé et décor floral',h:'Artcurial',v:'Paris, France',d:'2019-12-09',p:21000},
+ {c:'Céramique / Porcelaine',t:'Service à café Sèvres, XXe',h:'Drouot',v:'Paris, France',d:'2008-02-21',p:2800},
+ {c:'Céramique / Porcelaine',t:'Vase Ming, porcelaine bleu et blanc',h:'Sotheby\'s',v:'Hong Kong',d:'2017-10-05',p:185000},
+ {c:'Céramique / Porcelaine',t:'Jardinière en faïence de Rouen',h:'eBay',v:'International',d:'2023-01-18',p:450},
+ {c:'Céramique / Porcelaine',t:'Vase Longwy, décor cloisonné',h:'Ader',v:'Paris, France',d:'2005-06-16',p:1900},
+ {c:'Bijou',t:'Collier or et diamants, 18 carats',h:'Christie\'s',v:'Genève, CH',d:'2015-11-11',p:27500},
+ {c:'Bijou',t:'Bague art déco, saphir et diamants',h:'Sotheby\'s',v:'Londres, UK',d:'2020-09-22',p:42000},
+ {c:'Bijou',t:'Broche vintage, or et perles',h:'eBay',v:'International',d:'2012-05-30',p:780},
+ {c:'Bijou',t:'Parure en argent, style Arts & Crafts',h:'Boisgirard',v:'Lyon, France',d:'2018-10-18',p:2400},
+ {c:'Montre',t:'Montre de poche suisse, boîtier or',h:'Antiquorum',v:'Genève, CH',d:'2011-03-17',p:15600},
+ {c:'Montre',t:'Montre bracelet mécanique, années 1960',h:'Artcurial',v:'Paris, France',d:'2022-06-14',p:8900},
+ {c:'Montre',t:'Montre connectée de collection ( édition limitée)',h:'eBay',v:'International',d:'2024-09-05',p:1200},
+ {c:'Livre ancien',t:'Édition reliée XVIIIe, encyclopédie, 4 vol.',h:'Drouot',v:'Paris, France',d:'2014-11-13',p:5600},
+ {c:'Livre ancien',t:'Manuscrit enluminé, page unique',h:'Christie\'s',v:'Londres, UK',d:'2019-07-02',p:68000},
+ {c:'Livre ancien',t:'Livre botanique illustré XIXe',h:'eBay',v:'International',d:'2016-04-08',p:340},
+ {c:'Objet d\'art / Curiosité',t:'Sabre d\'officier XIXe',h:'Osenat',v:'Fontainebleau, France',d:'2017-06-23',p:4200},
+ {c:'Objet d\'art / Curiosité',t:'Bouddha laqué, Birmanie',h:'Drouot',v:'Paris, France',d:'2010-12-15',p:7300},
+ {c:'Objet d\'art / Curiosité',t:'Tapis Persan fin XIXe',h:'Sotheby\'s',v:'Paris, France',d:'2013-04-11',p:21000},
+ {c:'Timbre',t:'Timbre français rare, 1923',h:'Spink',v:'Paris, France',d:'2021-10-30',p:12000},
+ {c:'Instrument de musique',t:'Violon, école Mirecourt',h:'Vichy Enchères',v:'Vichy, France',d:'2019-05-25',p:14000},
+ {c:'Instrument de musique',t:'Guitare jazz vintage',h:'eBay',v:'International',d:'2020-07-14',p:2600},
+ {c:'Jouet / Collection',t:'Petit train Märklin d\'époque',h:'Christie\'s',v:'Londres, UK',d:'2008-12-04',p:9800},
+ {c:'Jouet / Collection',t:'Poupée ancienne en bisque',h:'Drouot',v:'Paris, France',d:'2015-01-22',p:3100},
+ {c:'Autre',t:'Appareil photo Leica collection',h:'WestLicht',v:'Vienne, AT',d:'2018-05-12',p:27000}
+];
+
+/* ---------- Recherche & estimation ---------- */
+let lastResults=[], lastEst=null;
+document.getElementById('btnSearch').onclick=()=>{
+  const cat=document.getElementById('cat');
+  const catTxt=cat.options[cat.selectedIndex].text;
+  const titre=document.getElementById('titre').value;
+  const sujet=document.getElementById('sujet').value.toLowerCase();
+  const mat=document.getElementById('matiere').value.toLowerCase();
+  const etat=document.getElementById('etat').value;
+  let pool=DEMO.filter(r=>r.c===catTxt);
+  const kw=(titre+' '+sujet+' '+mat).toLowerCase();
+  if(kw.trim()) pool=pool.filter(r=>kw.split(/\s+/).some(w=>w.length>3&&r.t.toLowerCase().includes(w)));
+  if(pool.length<3) pool=DEMO.filter(r=>r.c===catTxt);
+  const n=Math.min(pool.length,6+Math.floor(Math.random()*4));
+  const picks=pool.slice().sort(()=>Math.random()-.5).slice(0,n).sort((a,b)=>a.d.localeCompare(b.d));
+  lastResults=picks;
+  const ps=picks.map(r=>r.p).sort((a,b)=>a-b);
+  const med=ps[Math.floor(ps.length/2)];
+  const coef={'Neuf / Excellent':1.3,'Très bon état':1.1,'Bon état':1,'État moyen, traces d\'usage':.75,'Restauré':.8,'Mauvais état':.5}[etat]||1;
+  const lo=Math.round(med*.6*coef/50)*50, hi=Math.round(med*1.4*coef/50)*50;
+  lastEst={lo,hi};
+  document.getElementById('estBox').classList.remove('hidden');
+  document.getElementById('estBox').innerHTML='Estimation indicative : <span class="val">'+lo.toLocaleString('fr-FR')+' € – '+hi.toLocaleString('fr-FR')+' €</span><br><span style="font-size:.72rem">Basée sur '+picks.length+' ventes comparables'+(picks[0]&&picks[picks.length-1]?' ('+picks[0].d.slice(0,4)+'–'+picks[picks.length-1].d.slice(0,4)+')':'')+', ajustée selon l\'état.</span>';
+  document.getElementById('results').innerHTML='<table><tr><th>Objet</th><th>Maison</th><th>Lieu</th><th>Date</th><th>Adjugé</th></tr>'+
+    picks.map(r=>'<tr><td>'+r.t+'</td><td>'+r.h+'</td><td>'+r.v+'</td><td>'+r.d+'</td><td><b>'+r.p.toLocaleString('fr-FR')+' €</b></td></tr>').join('')+'</table>';
+  document.getElementById('cEstApp').value=lo.toLocaleString('fr-FR')+' – '+hi.toLocaleString('fr-FR')+' €';
+  showPage('search');
+};
+
+/* ---------- Fiches client & export ---------- */
+function getRecords(){return JSON.parse(ls.getItem('fiches')||'[]');}
+function saveRecord(){
+  const g=id=>document.getElementById(id).value;
+  const r={date:g('cDate')||new Date().toISOString().slice(0,10),nom:g('cNom'),prenom:g('cPrenom'),adresse:g('cAdresse'),tel:g('cTel'),email:g('cEmail'),note:g('cNote'),estApp:g('cEstApp'),estPerso:g('cEstPerso'),
+    objet:g('titre'),categorie:document.getElementById('cat').options[document.getElementById('cat').selectedIndex].text,signature:g('signature'),matiere:g('matiere'),sujet:g('sujet'),dimensions:g('dim'),etat:g('etat'),observations:g('obs'),comparables:lastResults,photos:photos.slice(0,4)};
+  if(!r.nom&&!r.objet){alert('Renseignez au moins un nom ou une description d\'objet.');return;}
+  const recs=getRecords(); recs.unshift(r);
+  try{ls.setItem('fiches',JSON.stringify(recs));}
+  catch(e){recs[0].photos=[];try{ls.setItem('fiches',JSON.stringify(recs));}catch(e2){alert('Stockage plein : exportez vos fiches puis supprimez-en.');return;}alert('Fiche enregistrée sans photos (stockage insuffisant pour les images).');}
+  renderRecords(); alert('Fiche enregistrée ✔');
+}
+function renderRecords(){
+  const recs=getRecords();
+  document.getElementById('records').innerHTML=recs.length?recs.map((r,i)=>'<div class="result">'+((r.photos&&r.photos.length)?'<img src="'+r.photos[0]+'" style="height:44px;border-radius:6px;float:right;margin-left:8px">':'')+'<b>'+r.prenom+' '+r.nom+'</b> · '+r.date+'<br>'+(r.objet||'')+'<br>Est. app : '+(r.estApp||'—')+' · Est. perso : '+(r.estPerso?r.estPerso+' €':'—')+'</div>').join(''):'<p class="hint">Aucune fiche pour l\'instant.</p>';
+}
+renderRecords();
+document.getElementById('cDate').valueAsDate=new Date();
+
+function dl(name,content){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+content],{type:'text/csv;charset=utf-8'}));
+  a.download=name;a.click();
+}
+function csvEsc(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}
+function recordRows(recs){
+  const head=['Date','Nom','Prénom','Adresse','Téléphone','E-mail','Note','Objet','Catégorie','Signature','Matière','Sujet','Dimensions','État','Observations','Estimation application (€)','Estimation personnelle (€)','Comparables (maison · lieu · date · prix)'];
+  return [head.join(';')].concat(recs.map(r=>[r.date,r.nom,r.prenom,r.adresse,r.tel,r.email,r.note,r.objet,r.categorie,r.signature,r.matiere,r.sujet,r.dimensions,r.etat,r.observations,r.estApp,r.estPerso,
+    (r.comparables||[]).map(c=>c.h+' · '+c.v+' · '+c.d+' · '+c.p+' €').join(' | ')].map(csvEsc).join(';')));
+}
+function exportCSV(){
+  const r=currentRecord();
+  if(!r){alert('Aucune fiche : remplissez et enregistrez d\'abord la fiche client.');return;}
+  dl('estimation-'+(r.nom||'objet').replace(/\s+/g,'-')+'.csv',recordRows([r]).join('\r\n'));
+}
+function exportAll(){const recs=getRecords(); if(!recs.length){alert('Aucune fiche enregistrée.');return;} dl('fiches-estimations.csv',recordRows(recs).join('\r\n'));}
+function currentRecord(){
+  const g=id=>document.getElementById(id).value;
+  const nom=g('cNom');
+  if(!nom&&!g('titre').trim())return null;
+  return {date:g('cDate'),nom:g('cNom'),prenom:g('cPrenom'),adresse:g('cAdresse'),tel:g('cTel'),email:g('cEmail'),note:g('cNote'),estApp:g('cEstApp'),estPerso:g('cEstPerso'),
+    objet:g('titre'),categorie:document.getElementById('cat').options[document.getElementById('cat').selectedIndex].text,signature:g('signature'),matiere:g('matiere'),sujet:g('sujet'),dimensions:g('dim'),etat:g('etat'),observations:g('obs'),comparables:lastResults};
+}
+
+/* ---------- Connecteur bases réelles ---------- */
+const SOURCES=[
+ {n:'Interenchères (FR)',u:q=>'https://www.interencheres.com/recherche?search_word='+q,g:'site:interencheres.com'},
+ {n:'Drouot (FR)',u:q=>'https://www.drouot.com/online/search?search='+q,g:'site:drouot.com'},
+ {n:'Barnebys (agrégateur mondial)',u:q=>'https://www.barnebys.fr/search?q='+q,g:'site:barnebys.fr'},
+ {n:'eBay adjugés (international)',u:q=>'https://www.ebay.com/sch/i.html?_nkw='+q+'&LH_Sold=1&LH_Complete=1',g:'ebay.com'},
+ {n:'LiveAuctioneers',u:q=>'https://www.liveauctioneers.com/search/?keyword='+q,g:'site:liveauctioneers.com'},
+ {n:'Invaluable',u:q=>'https://www.invaluable.com/search?q='+q,g:'site:invaluable.com'},
+ {n:'Artprice (résultats d\'adjudication)',u:q=>'https://www.artprice.com/artistes/search?searchArtwork='+q,g:'site:artprice.com'},
+ {n:'Google : toutes bases',u:q=>'https://www.google.com/search?q='+encodeURIComponent('résultat adjudication enchères ')+q,g:null}
+];
+function buildQuery(){
+  const g=id=>document.getElementById(id).value.trim();
+  return [g('titre'),g('matiere'),g('sujet'),g('signature')].filter(Boolean).join(' ');
+}
+function renderSources(){
+  const q=encodeURIComponent(buildQuery()||'objet');
+  document.getElementById('webQuery').value=buildQuery();
+  document.getElementById('srcBtns').innerHTML=SOURCES.map((s,i)=>
+    '<button class="ghost" style="display:block;width:100%;text-align:left" onclick="openSrc('+i+')">🔎 '+s.n+' →</button>'+
+    (s.g?'<button class="ghost" style="display:block;width:100%;text-align:left;font-size:.75rem;color:#64748b" onclick="window.open(\'https://www.google.com/search?q=\'+encodeURIComponent(\''+s.g+' \'+document.getElementById(\'webQuery\').value))">↳ via Google si le site refuse</button>':'')
+  ).join('');
+}
+function openSrc(i){
+  const q=encodeURIComponent(document.getElementById('webQuery').value||buildQuery());
+  window.open(SOURCES[i].u(q),'_blank');
+}
+document.querySelectorAll('nav.bottom button[data-v=web]').forEach(b=>b.addEventListener('click',renderSources));
+function parseAmount(line){
+  line=line.replace(/\u00a0/g,' ');
+  let num=null,cur='€';
+  const after=line.match(/(\d[\d \.,]*)\s*(€|EUR|euros?\b|\$|USD|£|GBP)/i);
+  const before=line.match(/(€|\$|USD|£|GBP)\s*(\d[\d \.,]*)/i);
+  if(after){num=after[1];cur=/\$|USD/i.test(after[2])?'$':(/£|GBP/i.test(after[2])?'£':'€');}
+  else if(before){num=before[2];cur=/\$|USD/i.test(before[1])?'$':(/£|GBP/i.test(before[1])?'£':'€');}
+  if(!num) return null;
+  let s=num.trim().replace(/ /g,'');
+  const hasC=s.includes(','), hasD=s.includes('.');
+  if(hasC&&hasD){ if(s.lastIndexOf(',')>s.lastIndexOf('.')) s=s.replace(/\./g,'').replace(',','.'); else s=s.replace(/,/g,''); }
+  else if(hasC){ const parts=s.split(','); s=parts.length>2?s.replace(/,/g,''):(parts[1].length<=2?parts.join('.'):s.replace(',','')); }
+  else { s=s.replace(/\.(?=\d{3}(\D|$))/g,''); }
+  const v=parseFloat(s);
+  if(isNaN(v)||v<=0) return null;
+  return {v:Math.round(v*100)/100,cur};
+}
+function parseDate(line){
+  const m=line.match(/\b(20\d{2}|19\d{2})\b/);
+  if(m) return m[0];
+  const d=line.match(/\b(\d{2})[\/\.\-](\d{2})[\/\.\-](\d{2,4})\b/);
+  return d ? (d[3].length===2?'20'+d[3]:d[3])+'-'+d[2]+'-'+d[1] : '';
+}
+function importPaste(){
+  const txt=document.getElementById('pasteBox').value;
+  if(!txt.trim()){alert('Collez d\'abord des lignes de résultats.');return;}
+  const rows=[];
+  txt.split(/\n+/).forEach(line=>{
+    line=line.trim(); if(line.length<4) return;
+    const a=parseAmount(line); if(!a) return;
+    rows.push({c:document.getElementById('cat').options[document.getElementById('cat').selectedIndex].text,
+      t:line.replace(/\s*[—–-]\s*(adjudication\s*)?[\d \.,]+\s*(€|\$|£).*/i,'').slice(0,120),
+      h:(line.match(/\b(Drouot|Christie'?s|Sotheby'?s|Artcurial|Osenat|Ader|Bonhams|Phillips|Aguttes|eBay|Interencheres|Millon|Tajan|Leclere|Spink)\b/i)||['Base externe'])[0],
+      v:'Import', d:parseDate(line)||new Date().toISOString().slice(0,10), p:a.v, cur:a.cur});
+  });
+  if(!rows.length){document.getElementById('pasteRes').innerHTML='<p class="err">Aucun prix détecté. Exemple attendu : « Vase Gallé — adjudication 12 500 € ».</p>';return;}
+  lastResults=rows.concat(lastResults||[]);
+  recomputeEst();
+  document.getElementById('pasteRes').innerHTML='<p class="ok">'+rows.length+' résultat(s) importé(s) ✔ (total comparables : '+lastResults.length+')</p>';
+  showPage('search');
+}
+function recomputeEst(){
+  const ps=lastResults.map(r=>r.p).sort((a,b)=>a-b);
+  const med=ps[Math.floor(ps.length/2)];
+  const coef={'Neuf / Excellent':1.3,'Très bon état':1.1,'Bon état':1,'État moyen, traces d\'usage':.75,'Restauré':.8,'Mauvais état':.5}[document.getElementById('etat').value]||1;
+  const lo=Math.round(med*.6*coef/50)*50, hi=Math.round(med*1.4*coef/50)*50;
+  document.getElementById('estBox').classList.remove('hidden');
+  document.getElementById('estBox').innerHTML='Estimation indicative : <span class="val">'+lo.toLocaleString('fr-FR')+' € – '+hi.toLocaleString('fr-FR')+' €</span><br><span style="font-size:.72rem">Basée sur '+lastResults.length+' comparables (dont résultats importés), ajustée selon l\'état.</span>';
+  document.getElementById('results').innerHTML='<table><tr><th>Objet</th><th>Maison</th><th>Lieu</th><th>Date</th><th>Adjugé</th></tr>'+
+    lastResults.map(r=>'<tr><td>'+r.t+'</td><td>'+r.h+'</td><td>'+r.v+'</td><td>'+r.d+'</td><td><b>'+r.p.toLocaleString('fr-FR')+(r.cur||' €')+'</b></td></tr>').join('')+'</table>';
+  document.getElementById('cEstApp').value=lo.toLocaleString('fr-FR')+' – '+hi.toLocaleString('fr-FR')+' €';
+}
+
+/* ---------- PWA : manifest dynamique ---------- */
+try{
+  const manifest={name:'Estimation d\'objets',short_name:'Estimation',display:'standalone',start_url:'.',background_color:'#f1f5f9',theme_color:'#2563eb',icons:[]};
+  const link=document.createElement('link');link.rel='manifest';
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/manifest+json'}));
+  document.head.appendChild(link);
+}catch(e){}
+showPage('photo');
+</script>
+</body>
+</html>
