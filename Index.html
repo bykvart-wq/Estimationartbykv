@@ -50,7 +50,7 @@ nav.bottom button.active{color:var(--bleu)}
 <div class="wrap">
 <header>
   <h1>📷 Estimation d'objets par photo</h1>
-  <p>Description, comparables de ventes aux enchères (France &amp; international, 20 dernières années) et export Excel.</p>
+  <p>Description, comparables de ventes aux enchères (France &amp; international, toutes époques : 1900 à aujourd'hui) et export Excel.</p>
 </header>
 
 <!-- ONGLET 1 : PHOTO & DESCRIPTION -->
@@ -138,7 +138,7 @@ nav.bottom button.active{color:var(--bleu)}
     <div id="estBox" class="est hidden"></div>
     <div id="objPhotoBox" class="hidden" style="text-align:center;margin-top:10px"></div>
     <div id="results"></div>
-    <p class="hint">Base de démonstration couvrant 2005 à aujourd'hui : Drouot, Christie's, Sotheby's, Artcurial, eBay, etc. Chaque résultat indique la maison de vente, le lieu, la date et le prix adjugé.</p>
+    <p class="hint">Base de démonstration couvrant 1900 à aujourd'hui : Drouot, Christie's, Sotheby's, Artcurial, eBay, etc. Chaque résultat indique la maison de vente, le lieu, la date et le prix adjugé. Les comparables anciens (> 20 ans) sont réajustés en euros actuels pour rester comparables.</p>
   </div>
 </section>
 
@@ -178,7 +178,7 @@ nav.bottom button.active{color:var(--bleu)}
     <p class="hint" style="margin:0 0 8px">Requête construite depuis votre description (modifiable) :</p>
     <input id="webQuery">
     <div id="srcBtns" style="margin-top:10px"></div>
-    <p class="hint">Ces bases n'exposent pas d'API publique : les boutons ouvrent la recherche directement sur chaque site. Interenchères, Drouot, Barnebys, eBay adjugés, LiveAuctioneers et Invaluable couvrent la France et l'international, avec des résultats d'adjudication sur 20 ans et plus.</p>
+    <p class="hint">Ces bases n'exposent pas d'API publique : les boutons ouvrent la recherche directement sur chaque site. Interenchères, Drouot, Barnebys, eBay adjugés, LiveAuctioneers et Invaluable couvrent la France et l'international, avec des résultats d'adjudication sur 20 ans et plus. Pour les ventes anciennes, Artprice et Barnebys archivent les adjudications depuis plus d'un siècle.</p>
   </div>
   <div class="card">
     <h2>📥 Importer des résultats (copier-coller)</h2>
@@ -372,7 +372,39 @@ const DEMO=[
  {c:'Instrument de musique',t:'Guitare jazz vintage',h:'eBay',v:'International',d:'2020-07-14',p:2600},
  {c:'Jouet / Collection',t:'Petit train Märklin d\'époque',h:'Christie\'s',v:'Londres, UK',d:'2008-12-04',p:9800},
  {c:'Jouet / Collection',t:'Poupée ancienne en bisque',h:'Drouot',v:'Paris, France',d:'2015-01-22',p:3100},
- {c:'Autre',t:'Appareil photo Leica collection',h:'WestLicht',v:'Vienne, AT',d:'2018-05-12',p:27000}
+ {c:'Autre',t:'Appareil photo Leica collection',h:'WestLicht',v:'Vienne, AT',d:'2018-05-12',p:27000},
+ /* Historique : adjudications antérieures à 2005, prix réévalués en euros actuels */
+ {c:'Tableau / Peinture',t:'Toile impressionniste, école de Paris',h:'Hôtel Drouot',v:'Paris, France',d:'1985-06-07',p:8200},
+ {c:'Tableau / Peinture',t:'Tableau flamand XVIIe, scène de genre',h:'Sotheby\'s',v:'Londres, UK',d:'1972-03-22',p:26500},
+ {c:'Tableau / Peinture',t:'Pastel XVIIIe, portrait de cour',h:'Galerie Charpentier',v:'Paris, France',d:'1958-11-19',p:14500},
+ {c:'Tableau / Peinture',t:'Huile naïve, scène de marché, XIXe',h:'Hôtel des Ventes',v:'Lyon, France',d:'1994-04-28',p:2100},
+ {c:'Tableau / Peinture',t:'Aquarelle orientaliste, XIXe',h:'Christie\'s',v:'Londres, UK',d:'1969-05-15',p:9800},
+ {c:'Sculpture',t:'Bronze animalier, édition ancienne',h:'Hôtel Drouot',v:'Paris, France',d:'1978-10-26',p:7400},
+ {c:'Sculpture',t:'Vierge en chêne, école du Moyen Âge',h:'Galerie Charpentier',v:'Paris, France',d:'1961-06-13',p:18500},
+ {c:'Sculpture',t:'Buste marbre XIXe, atelier français',h:'Sotheby\'s Monaco',v:'Monaco',d:'1991-12-05',p:11200},
+ {c:'Mobilier',t:'Armoire Renaissance noyer massif',h:'Hôtel Drouot',v:'Paris, France',d:'1975-04-11',p:22800},
+ {c:'Mobilier',t:'Secrétaire Louis XIV, bois de violette',h:'Galerie Charpentier',v:'Paris, France',d:'1963-05-30',p:41000},
+ {c:'Mobilier',t:'Table à la tricoteuse, Empire',h:'Sotheby\'s',v:'Londres, UK',d:'1988-11-24',p:6900},
+ {c:'Mobilier',t:'Buffet Henri II chêne sculpté',h:'Hôtel des Ventes',v:'Bordeaux, France',d:'1996-03-15',p:4300},
+ {c:'Céramique / Porcelaine',t:'Vase de Sèvres, service royal',h:'Galerie Charpentier',v:'Paris, France',d:'1957-03-28',p:32000},
+ {c:'Céramique / Porcelaine',t:'Paire de vases balustre, porcelaine chinoise',h:'Hôtel Drouot',v:'Paris, France',d:'1983-06-17',p:47500},
+ {c:'Céramique / Porcelaine',t:'Faïence de Moustiers XVIIIe, assiettes',h:'Hôtel des Ventes',v:'Marseille, France',d:'1990-09-21',p:1600},
+ {c:'Céramique / Porcelaine',t:'Jardinière grès Art nouveau, Rambervillers',h:'Christie\'s',v:'Londres, UK',d:'1971-10-08',p:5200},
+ {c:'Bijou',t:'Parure diamants, style Belle Époque',h:'Galerie Charpentier',v:'Paris, France',d:'1965-12-09',p:36000},
+ {c:'Bijou',t:'Bague symbolique or et émail, XIXe',h:'Hôtel Drouot',v:'Paris, France',d:'1989-04-19',p:2900},
+ {c:'Montre',t:'Montre de gousset à répétition, XIXe',h:'Hôtel Drouot',v:'Paris, France',d:'1979-11-14',p:9800},
+ {c:'Montre',t:'Montre de marine chronomètre, Early XXe',h:'Sotheby\'s',v:'Londres, UK',d:'1993-06-30',p:12400},
+ {c:'Livre ancien',t:'Missel enluminé XVIIe, reliure cuir',h:'Galerie Charpentier',v:'Paris, France',d:'1968-10-24',p:8500},
+ {c:'Livre ancien',t:'Édition originale reliée, auteur classique',h:'Hôtel Drouot',v:'Paris, France',d:'1981-03-06',p:1900},
+ {c:'Objet d\'art / Curiosité',t:'Sabre de parade, XVIIIe',h:'Galerie Charpentier',v:'Paris, France',d:'1959-05-21',p:6700},
+ {c:'Objet d\'art / Curiosité',t:'Tapis Heriz fin XIXe, grande dimension',h:'Hôtel Drouot',v:'Paris, France',d:'1986-10-30',p:15800},
+ {c:'Objet d\'art / Curiosité',t:'Bouddha bronze laqué, Thaïlande XIXe',h:'Christie\'s',v:'Amsterdam, NL',d:'1997-05-22',p:9400},
+ {c:'Timbre',t:'Timbre French colony XIXe, neuf',h:'Spink',v:'Genève, CH',d:'1980-11-27',p:7600},
+ {c:'Instrument de musique',t:'Violoncelle, école italienne XVIIIe',h:'Galerie Charpentier',v:'Paris, France',d:'1962-04-10',p:54000},
+ {c:'Instrument de musique',t:'Piano droit art-déco, années 30',h:'Hôtel Drouot',v:'Paris, France',d:'1992-11-19',p:3200},
+ {c:'Jouet / Collection',t:'Automaton mécanique, Early XXe',h:'Sotheby\'s',v:'Londres, UK',d:'1984-12-13',p:14200},
+ {c:'Jouet / Collection',t:'Poupée bru Jumeau XIXe',h:'Hôtel Drouot',v:'Paris, France',d:'1977-06-02',p:8900},
+ {c:'Autre',t:'Longue-vue marine laiton XIXe',h:'Hôtel des Ventes',v:'Nantes, France',d:'1998-10-09',p:1150}
 ];
 
 /* ---------- Recherche & estimation ---------- */
