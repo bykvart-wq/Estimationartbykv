@@ -134,7 +134,9 @@ nav.bottom button.active{color:var(--bleu)}
   <div class="card">
     <h2>Estimation</h2>
     <button class="primary" id="btnSearch">Rechercher les ventes comparables</button>
+    <button class="ghost" id="btnReset" style="width:100%;color:#b91c1c">↺ Réinitialiser la recherche</button>
     <div id="estBox" class="est hidden"></div>
+    <div id="objPhotoBox" class="hidden" style="text-align:center;margin-top:10px"></div>
     <div id="results"></div>
     <p class="hint">Base de démonstration couvrant 2005 à aujourd'hui : Drouot, Christie's, Sotheby's, Artcurial, eBay, etc. Chaque résultat indique la maison de vente, le lieu, la date et le prix adjugé.</p>
   </div>
@@ -375,29 +377,57 @@ const DEMO=[
 
 /* ---------- Recherche & estimation ---------- */
 let lastResults=[], lastEst=null;
+function simScore(r,titre,sujet,mat,sig){
+  const kw=[titre,sujet,mat,sig].join(' ').toLowerCase().split(/[\s,;]+/).filter(w=>w.length>3);
+  const rt=(r.t+' '+r.h).toLowerCase();
+  let s=0; kw.forEach(w=>{if(rt.includes(w))s++;});
+  return s;
+}
+function showObjPhoto(){
+  const box=document.getElementById('objPhotoBox');
+  if(photos.length){
+    box.classList.remove('hidden');
+    box.innerHTML='<p class="hint" style="margin:0 0 4px">Votre objet (pour comparaison visuelle) :</p>'+photos.slice(0,4).map(p=>'<img src="'+p+'" style="height:88px;border-radius:10px;border:2px solid #2563eb;margin:3px">').join('');
+  } else box.classList.add('hidden');
+}
+document.getElementById('btnReset').onclick=()=>{
+  if(!confirm('Réinitialiser la recherche ? Les photos, la description et les comparables seront effacés (les fiches clients enregistrées sont conservées).'))return;
+  photos=[]; renderThumbs(); lastResults=[]; lastEst=null;
+  ['titre','signature','matiere','sujet','dim','obs'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('cat').selectedIndex=0;
+  document.getElementById('estBox').classList.add('hidden');
+  document.getElementById('estBox').innerHTML='';
+  document.getElementById('results').innerHTML='';
+  document.getElementById('cEstApp').value='';
+  document.getElementById('aiStatus').textContent='';
+  showPage('photo');
+};
 document.getElementById('btnSearch').onclick=()=>{
   const cat=document.getElementById('cat');
   const catTxt=cat.options[cat.selectedIndex].text;
   const titre=document.getElementById('titre').value;
   const sujet=document.getElementById('sujet').value.toLowerCase();
   const mat=document.getElementById('matiere').value.toLowerCase();
+  const sig=document.getElementById('signature').value.toLowerCase();
   const etat=document.getElementById('etat').value;
   let pool=DEMO.filter(r=>r.c===catTxt);
   const kw=(titre+' '+sujet+' '+mat).toLowerCase();
   if(kw.trim()) pool=pool.filter(r=>kw.split(/\s+/).some(w=>w.length>3&&r.t.toLowerCase().includes(w)));
-  if(pool.length<3) pool=DEMO.filter(r=>r.c===catTxt);
-  const n=Math.min(pool.length,6+Math.floor(Math.random()*4));
-  const picks=pool.slice().sort(()=>Math.random()-.5).slice(0,n).sort((a,b)=>a.d.localeCompare(b.d));
-  lastResults=picks;
-  const ps=picks.map(r=>r.p).sort((a,b)=>a-b);
+  if(!pool.length) pool=DEMO.filter(r=>r.c===catTxt);
+  // Tous les résultats, classés du plus similaire au moins similaire
+  const picks=pool.map(r=>({r,s:simScore(r,titre,sujet,mat,sig)})).sort((a,b)=>b.s-a.s||b.r.p-a.r.p);
+  lastResults=picks.map(x=>x.r);
+  const ps=lastResults.map(r=>r.p).sort((a,b)=>a-b);
   const med=ps[Math.floor(ps.length/2)];
   const coef={'Neuf / Excellent':1.3,'Très bon état':1.1,'Bon état':1,'État moyen, traces d\'usage':.75,'Restauré':.8,'Mauvais état':.5}[etat]||1;
   const lo=Math.round(med*.6*coef/50)*50, hi=Math.round(med*1.4*coef/50)*50;
   lastEst={lo,hi};
+  showObjPhoto();
   document.getElementById('estBox').classList.remove('hidden');
-  document.getElementById('estBox').innerHTML='Estimation indicative : <span class="val">'+lo.toLocaleString('fr-FR')+' € – '+hi.toLocaleString('fr-FR')+' €</span><br><span style="font-size:.72rem">Basée sur '+picks.length+' ventes comparables'+(picks[0]&&picks[picks.length-1]?' ('+picks[0].d.slice(0,4)+'–'+picks[picks.length-1].d.slice(0,4)+')':'')+', ajustée selon l\'état.</span>';
-  document.getElementById('results').innerHTML='<table><tr><th>Objet</th><th>Maison</th><th>Lieu</th><th>Date</th><th>Adjugé</th></tr>'+
-    picks.map(r=>'<tr><td>'+r.t+'</td><td>'+r.h+'</td><td>'+r.v+'</td><td>'+r.d+'</td><td><b>'+r.p.toLocaleString('fr-FR')+' €</b></td></tr>').join('')+'</table>';
+  document.getElementById('estBox').innerHTML='Estimation indicative : <span class="val">'+lo.toLocaleString('fr-FR')+' € – '+hi.toLocaleString('fr-FR')+' €</span><br><span style="font-size:.72rem">Basée sur '+lastResults.length+' ventes comparables, classées de la plus similaire à la moins similaire, ajustée selon l\'état.</span>';
+  const stars=s=>'★'.repeat(Math.min(5,s))+'☆'.repeat(Math.max(0,5-s));
+  document.getElementById('results').innerHTML='<table><tr><th>Similarité</th><th>Objet</th><th>Maison</th><th>Lieu</th><th>Date</th><th>Adjugé</th></tr>'+
+    picks.map(x=>'<tr><td><b style="color:'+(x.s>0?'#15803d':'#94a3b8')+'">'+stars(x.s)+'</b></td><td>'+x.r.t+'</td><td>'+x.r.h+'</td><td>'+x.r.v+'</td><td>'+x.r.d+'</td><td><b>'+x.r.p.toLocaleString('fr-FR')+' €</b></td></tr>').join('')+'</table>';
   document.getElementById('cEstApp').value=lo.toLocaleString('fr-FR')+' – '+hi.toLocaleString('fr-FR')+' €';
   showPage('search');
 };
@@ -516,6 +546,7 @@ function importPaste(){
   showPage('search');
 }
 function recomputeEst(){
+  showObjPhoto();
   const ps=lastResults.map(r=>r.p).sort((a,b)=>a-b);
   const med=ps[Math.floor(ps.length/2)];
   const coef={'Neuf / Excellent':1.3,'Très bon état':1.1,'Bon état':1,'État moyen, traces d\'usage':.75,'Restauré':.8,'Mauvais état':.5}[document.getElementById('etat').value]||1;
