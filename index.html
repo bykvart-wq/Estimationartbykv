@@ -293,6 +293,12 @@ function saveKeys(){
 document.getElementById('ebayKey').value=ls.getItem('k_ebay')||'';
 document.getElementById('provSel').value=ls.getItem('k_provider')||'mistral';
 updProvUI();
+(function suggestKey(){
+  const prov=curProv(), P=PROVIDERS[prov];
+  if(!ls.getItem('k_key_'+prov)){
+    document.getElementById('aiStatus').innerHTML='🔑 <a href="'+P.keyUrl+'" target="_blank" style="color:#2563eb"><b>Obtenez votre clé '+P.name+' gratuitement en 2 minutes ↗</b></a><br><span class="hint" style="display:inline">puis collez-la dans « Réglages » ci-dessous, fournisseur '+P.name+', et « Enregistrer ». Sans clé, la description peut être saisie manuellement à l\'étape 2.</span>';
+  }
+})();
 
 /* ---------- IA description (Mistral vision) ---------- */
 document.getElementById('btnAI').onclick=async()=>{
@@ -300,7 +306,7 @@ document.getElementById('btnAI').onclick=async()=>{
   const key=ls.getItem('k_key_'+prov);
   const st=document.getElementById('aiStatus');
   if(!photos.length){st.innerHTML='<span class="err">Ajoutez d\'abord une ou plusieurs photos.</span>';return;}
-  if(!key){st.innerHTML='<span class="err">Aucune clé '+P.name+' enregistrée (menu Réglages). Cliquez sur « Obtenir une clé » dans les Réglages, collez-la puis Enregistrer.</span>';return;}
+  if(!key){st.innerHTML='<span class="err">Aucune clé '+P.name+' enregistrée.</span> <a href="'+P.keyUrl+'" target="_blank" style="color:#2563eb;font-size:.82rem"><b>Obtenir une clé '+P.name+' gratuitement ↗</b></a> <span class="hint" style="display:inline">— puis collez-la dans « Réglages » ▸ « Enregistrer », ou remplissez la description manuellement à l\'étape 2.</span>';return;}
   const usePhotos=prov==='groq'?photos.slice(0,3):photos;
   const model=(ls.getItem('k_model_'+prov)||P.model).trim();
   const prompt='Voici '+usePhotos.length+' photo(s) d\'un même objet (vue générale, signature, marques, défauts). Décris-le pour une expertise de vente aux enchères. Réponds STRICTEMENT en JSON avec les champs : titre (phrase descriptive), categorie (une de: Tableau / Peinture, Sculpture, Mobilier, Céramique / Porcelaine, Bijou, Montre, Livre ancien, Objet d\'art / Curiosité, Timbre, Instrument de musique, Jouet / Collection, Autre), signature, matiere, sujet, etat (une de: Neuf / Excellent, Très bon état, Bon état, État moyen, Restauré, Mauvais état), observations. Pas de texte hors du JSON.';
