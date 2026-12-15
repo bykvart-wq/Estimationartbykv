@@ -829,6 +829,20 @@ try{
   document.head.appendChild(link);
 }catch(e){}
 showPage('photo');
+/* ---------- Anti-résultats périmés : toute modification de description vide les anciens résultats ---------- */
+['titre','cat','signature','matiere','sujet','etat','dim','obs','mots'].forEach(id=>{
+  const el=document.getElementById(id);
+  el.addEventListener('change',()=>{
+    if(lastResults.length||excluded.size){
+      lastResults=[]; excluded=new Set();
+      document.getElementById('results').innerHTML='';
+      document.getElementById('estBox').classList.add('hidden');
+      document.getElementById('estBox').innerHTML='';
+      document.getElementById('objPhotoBox').classList.add('hidden');
+      document.getElementById('cEstApp').value='';
+    }
+  });
+});
 </script>
 </body>
 </html>
